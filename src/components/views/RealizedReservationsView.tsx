@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import {
   ClipboardCheck,
   CalendarCheck,
@@ -46,13 +46,13 @@ export const RealizedReservationsView: React.FC<RealizedReservationsViewProps> =
   const { summary, monthlyFlow, dailyFlow, porConsultor, porSdr, porHotel } = rel;
 
   // Ordenação da Tabela Gerencial
-  const sortedTableData = useMemo(() => {
+  const sortedTableData = (() => {
     const list = [...monthlyFlow];
     if (tableSortOrder === 'desc') {
       return list.reverse();
     }
     return list;
-  }, [monthlyFlow, tableSortOrder]);
+  })();
 
   // Download da Tabela em CSV
   const handleExportCSV = () => {
