@@ -1,12 +1,48 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
+ --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+ --font-mono: "JetBrains Mono", ui-monospace, monospace;
+ --color-blue-50:#edf8fd; --color-blue-100:#d7eff9; --color-blue-200:#b4deef; --color-blue-300:#7ac6e4; --color-blue-400:#39a9d2; --color-blue-500:#0c93c3; --color-blue-600:#087da8; --color-blue-700:#08668d; --color-blue-800:#164f76; --color-blue-900:#344a76; --color-blue-950:#203457;
+ --color-indigo-50:#eff2f8; --color-indigo-100:#e1e6f2; --color-indigo-200:#c4cee3; --color-indigo-300:#a3b1d0; --color-indigo-400:#788db6; --color-indigo-500:#526d9e; --color-indigo-600:#344a76; --color-indigo-700:#293e66; --color-indigo-800:#203457; --color-indigo-900:#192a49;
+ --color-emerald-50:#f4f8e8; --color-emerald-100:#e8efd1; --color-emerald-200:#d4e3a8; --color-emerald-300:#b6cd76; --color-emerald-400:#a4c45a; --color-emerald-500:#86a83b; --color-emerald-600:#63821e; --color-emerald-700:#486719; --color-emerald-800:#3b5119; --color-emerald-900:#2e4014;
+ --color-amber-50:#fff5e8; --color-amber-100:#ffead0; --color-amber-200:#ffd3a5; --color-amber-300:#ffb777; --color-amber-400:#f59b4c; --color-amber-500:#ef842f; --color-amber-600:#b65c13; --color-amber-700:#91440f; --color-amber-800:#783810; --color-amber-900:#5d2b0c;
+ --color-rose-50:#fff1ef; --color-rose-100:#ffe1dd; --color-rose-200:#ffc5bd; --color-rose-300:#ffa195; --color-rose-400:#f77361; --color-rose-500:#e94d38; --color-rose-600:#c43b2a; --color-rose-700:#a42e21; --color-rose-800:#87261d; --color-rose-900:#6b2019;
 }
-
+:root { --lagoa-navy:#344a76; --lagoa-cyan:#0b93c3; --lagoa-orange:#ef842f; --lagoa-red:#e94d38; --lagoa-green:#9eb752; }
 @layer base {
-  body {
-    font-family: var(--font-sans);
-  }
+ body { font-family:var(--font-sans); color:#243550; background:#f3f6fb; }
+ button:not(:disabled), select, summary {cursor:pointer;}
+ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible {outline:3px solid #0b93c3; outline-offset:3px;}
 }
+.lagoa-shell {background:radial-gradient(ellipse at 100% 0%,#e1f2f8 0,transparent 40%),#f3f6fb;}
+.lagoa-sidebar {background:linear-gradient(175deg,#344a76 0%,#253c64 60%,#1c2c4b 100%); width:272px; flex-shrink:0;}
+.lagoa-brand-mark {display:block; width:150px;height:60px;max-width:100%;background:white url("data:image/webp;base64,UklGRpAFAABXRUJQVlA4IIQFAADQHQCdASqWADwAPw1wsVAsJiSirnOe4YAhiWwAx6CTyO/Gecrbm86INhb7bTnWtOWbFBpnbvLe0u7R6HWW+7B3+uSZkrfkCwrewIOBrY/rhW5Ia3M1WPQJWaMtEJjW3+AoRYI0CHz+DgKLsxrskQiu8xS9xAgWnaF0gju2uhFireBQW6TI3E3MFnjBr6JHeH5L7YeviyYiWzxrvHwzHpLGk3l3pCm4LTXgwEGkulMBGg6EnoG69HdcTOvHjPcaztYADuRE8ZY042aEaLbO0QpSNwe2RKgnMcjhxvsMm7zwGRBuA6HzBb4p/Y1+hSCxLK7XGqetOWEAAP73BVcvUqYcbNPN2agHDo52LNPy9FVvdv6ksP7tmbnW4YawxxNARlkYCL0vldVzHOupObda0jLOUZzFH6GOQx/KpEi4pldwMd2p1k5REWSI+ho5InDxlQKpE25ZRYhj40CQm4ytXQgAOuuGe4KkpOd/rloRWIGZ0jtmr48dKZuWQRnrHeJJzdvfNzTVJXzvo9YKrb8DNAv5HQ1QCIZWJCbPZI7pPDgXHGTVTi+ShctKOG3H1ssm97nnH3rH+ZV+CYHd0wJBjKSUvBPcZ3Pq2QR66e8VmVj0pgLSIBVcRwCY6RC2IYd51aK9uPkZ6639kyX4b5JMbgI25GgdHug6EuFyxwr3fQlUNdb+NjRmmETEB4C9W0s86pG6tbLQz8E3gOnYsY5JU0bEf8neIIfBFPd8qT4fTzYagzpEdkBX5k0mFT2S6yNCCFvvuqrHg7QsFO4DffHNGgN8ce+YSjDp/94liCcJtbbKMXa1gHVj7gpoy7dayZuF7pJqCOqD+iIzvG+OsxXRU8WZ3OJvbdQQnWGm83U8OMKBCzcrZ4UwGxiVt4yte5Kwa8jOLd3LJ0NWm/u97xXjL1PLz3/rXkPPZn7h/HFHK5Yakr+AY4jBX1A1FjBaYZcR+NMXLZ81eTw6P3Xo23mggsOKa6LTmzo+QCU0Ta8gs2WmUzfl4HsxVXmY+oPtOLUuIOcUuJxZ1EK/g9knRdPDP6LD1QrmpERWHDrYR8tggeH6tK4Oy9VlNiCOgh4YRiG8Py5REHtb2S6UF9uNzUKbMNTPYknJw/3vg1aX1ddG3sIEwHFnILxn1s4q7LyWcFicT+m3cWBrWFq28dR2nXklpmcZ/K57xvmqF8j8atqYF0nBCPLPiIVex9m9yis/fMM2DaMK76KApbNQVjg8RSAH4t3muarpXqGwaCgNCB0DzHa12WHSjZTMbXGtPBUUVOn/ctRHRrxNFj6w2l7UYMHRcE0ySgjBmhEU8gPG0Y95EGkx0n/HALLdup0epV07k90HcnQqr7Fx0HNaY8tpBp8IPEK6uI0RAmsydyPZgfXh25QakewIvj8qMj1YAh/lWxpxU2xIqYukuxjO4Nfqst7qrjqg1AKicr5OumI0SoTroCDUm7pwM6j4nQvOX71vhKFdt8byfHBFnANXFQHYyHPoFtshUhfqdOwM61+0BiU8nZuhyDEn4XFYL5/kvVJtpxm+p53dey9HF4o2obfdQvhFW+IVpcdQBowTf7WpmgG5vfO1qVJswzMI8mNa8u6a/rBRiXkYJdjEBATX24glNlX+53fT8poKI4cEPFiMYivn/Wa2cKpLGo+4/Bq2jpCh8HjtzrcSYfpiPeYAdVnTAEt3utjDgwbJrBmUmhr6L5EhgjQBN9OlzQ87k9T8FUXaZjcm0+RSm3B1K504b/yfgiG0Dkyia8RLquSud6o6QT2HyP/jD5cUPiJZjRC75rtbI6wj2HxCBbQ2qNlqWEFAIcx3XNvRm8JC+C4e+vnqeTLcFf282fLVyL3SumEWl6rZwBZi9Pr5meuw/V7zk6IKtvy5cBRHgAAAAA==") center/contain no-repeat;border-radius:10px;}
+.lagoa-stripe {height:5px;background:linear-gradient(90deg,#344a76 0 20%,#ef842f 20% 40%,#e94d38 40% 60%,#9eb752 60% 80%,#0b93c3 80%);border-radius:99px;}
+.lagoa-header {height:auto; min-height:76px; padding-top:12px;padding-bottom:12px;gap:10px;box-shadow:0 3px 18px #344a760b;}
+.lagoa-nav-link[aria-current="page"] {background:#fff;color:#344a76;box-shadow:inset 4px 0 #0b93c3,0 4px 16px #14244720;}
+.lagoa-nav-link[aria-current="page"] svg {color:#087da8;}
+.lagoa-nav-link:not([aria-current="page"]):hover {background:#ffffff14;}
+.lagoa-filter {background:#fff;border:1px solid #dce5ef;border-radius:16px; margin:16px 24px 0;padding:14px 16px;box-shadow:0 4px 14px #344a7609;}
+.lagoa-filter select {min-height:38px;font-size:12px;border-radius:9px;}
+.lagoa-content {min-width:0;max-width:1600px;}
+.lagoa-content :where(div,section).rounded-xl.bg-white {border-color:#dce5ef;border-radius:16px;box-shadow:0 5px 18px #344a7608;}
+.lagoa-content :where(h2,h3) {color:#344a76;letter-spacing:-.015em;}
+.lagoa-content :where(h2,h3).text-sm {font-size:15px;line-height:1.45;}
+.lagoa-content table {border-collapse:separate;border-spacing:0; font-variant-numeric:tabular-nums;}
+.lagoa-content thead {background:#eaf1f8;color:#344a76;}
+.lagoa-content thead th {font-weight:700;line-height:1.35;}
+.lagoa-content tbody tr:hover {background-color:#edf8fd;}
+.lagoa-content :where(th,td) {border-bottom-color:#e4ebf2;}
+.lagoa-content :where(select,input:not([type=checkbox]):not([type=radio])) {min-height:36px;}
+.lagoa-content .font-mono {font-family:var(--font-sans);font-variant-numeric:tabular-nums;}
+.lagoa-kpi {position:relative;overflow:hidden;border:1px solid #dce5ef;background:#fff;border-radius:14px;padding:16px;min-width:0;box-shadow:0 4px 14px #344a7609;}
+.lagoa-kpi:before {content:"";position:absolute;inset:0 0 auto;height:4px;background:var(--metric-accent,#0b93c3);}
+.lagoa-kpi .metric-value {font-variant-numeric:tabular-nums;font-size:clamp(1.25rem,2vw,1.75rem);font-weight:800;color:#243b61;overflow-wrap:anywhere;}
+.lagoa-report-intro {border-radius:18px;background:linear-gradient(115deg,#344a76,#254f76 75%,#087da8);color:white;padding:22px;box-shadow:0 8px 24px #344a7622;}
+.lagoa-report-intro h2 {color:white;}
+.lagoa-report-intro a {color:inherit;}
+.lagoa-content .overflow-x-auto {scrollbar-color:#a2bbd2 #edf2f8;}
+@media(max-width:640px){.lagoa-filter{margin:10px 12px 0;padding:12px}.lagoa-header{min-height:68px}.lagoa-report-intro{padding:16px}.lagoa-content table{font-size:11px}.lagoa-content{padding:14px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:0s!important;animation-duration:0s!important;}}
+@media print{.lagoa-sidebar,.lagoa-header,.lagoa-filter,.no-print{display:none!important}.lagoa-shell,.lagoa-scroll{display:block!important;height:auto!important;overflow:visible!important;background:white!important}.lagoa-content{max-width:none!important;padding:0!important}.lagoa-content .overflow-x-auto{overflow:visible!important}.lagoa-content table{font-size:9px}.lagoa-content tr,.lagoa-kpi{break-inside:avoid}.lagoa-report-intro{background:white;color:#344a76;box-shadow:none;border:1px solid #dce5ef}.lagoa-report-intro h2{color:#344a76}.lagoa-content .rounded-xl{box-shadow:none!important}body{-webkit-print-color-adjust:exact;print-color-adjust:exact;}}
