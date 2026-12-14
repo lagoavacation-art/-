@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import {
   CircleDollarSign,
   TrendingUp,
@@ -59,13 +59,13 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ dataset }) => {
   const { summary, monthlyFlow, dailyFlow, porHotel, porConsultor, porSdr, auditFinanceiro } = fin;
 
   // Ordenação da Tabela Gerencial
-  const sortedTableData = useMemo(() => {
+  const sortedTableData = (() => {
     const list = [...monthlyFlow];
     if (tableSortOrder === 'desc') {
       return list.reverse();
     }
     return list;
-  }, [monthlyFlow, tableSortOrder]);
+  })();
 
   // Download da Tabela em CSV
   const handleExportCSV = () => {
