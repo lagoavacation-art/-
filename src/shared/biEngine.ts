@@ -1309,7 +1309,7 @@ export function calculateFinancialMetrics(
   const currentYM = formatYearMonth(refDate);
 
   const monthlyFlow: FinancialMonthlyItem[] = [];
-  let prevTotal: number | null = null;
+
 
   for (const ym of sortedYMs) {
     const data = monthsMap.get(ym)!;
@@ -1317,6 +1317,9 @@ export function calculateFinancialMetrics(
     const vAdicional = Math.round(data.adicional * 100) / 100;
     const vTotal = Math.round((vNormal + vAdicional) * 100) / 100;
     const pctAdicional = vTotal > 0 ? Math.round(((vAdicional / vTotal) * 100) * 10) / 10 : 0;
+    const [fy,fm] = ym.split('-').map(Number);
+    const priorFinancial = monthsMap.get(formatYearMonth(new Date(Date.UTC(fy,fm-2,1))));
+    const prevTotal = priorFinancial ? priorFinancial.normal + priorFinancial.adicional : null;
     const variacaoMensalPct = prevTotal !== null && prevTotal > 0 
       ? Math.round((((vTotal - prevTotal) / prevTotal) * 100) * 10) / 10 
       : null;
@@ -1332,7 +1335,7 @@ export function calculateFinancialMetrics(
       isCurrentMonth: ym === currentYM
     });
 
-    prevTotal = vTotal;
+
   }
 
   // Mês de referência do sumário
@@ -1503,7 +1506,7 @@ export function calculateRealizedReservations(
 
   const sortedYMs = Array.from(monthsMap.keys()).sort();
   const monthlyFlow: RealizedReservationMonthlyItem[] = [];
-  let prevCount: number | null = null;
+
 
   for (const ym of sortedYMs) {
     const count = monthsMap.get(ym)!;
@@ -1521,6 +1524,7 @@ export function calculateRealizedReservations(
     }
 
     const mediaDiaria = Math.round((count / diasDivisor) * 10) / 10;
+    const prevCount = monthsMap.get(formatYearMonth(new Date(Date.UTC(yNum,mNum-2,1)))) ?? null;
     const variacaoPct = prevCount !== null && prevCount > 0
       ? Math.round((((count - prevCount) / prevCount) * 100) * 10) / 10
       : null;
@@ -1535,7 +1539,7 @@ export function calculateRealizedReservations(
       isCurrentMonth: ym === currentYM
     });
 
-    prevCount = count;
+
   }
 
   // Identificação do mês de referência do sumário
