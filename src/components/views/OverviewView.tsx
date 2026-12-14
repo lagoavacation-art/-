@@ -14,13 +14,14 @@ import { BIDataset } from '../../types/bi';
 
 interface OverviewViewProps {
   dataset: BIDataset;
+  historical?: BIDataset;
 }
 
-export const OverviewView: React.FC<OverviewViewProps> = ({ dataset }) => {
+export const OverviewView: React.FC<OverviewViewProps> = ({ dataset, historical }) => {
   const { executiveSummary, monthlyFlow, operationalAgenda } = dataset;
 
   // 6 meses mais recentes para gráfico rápido de evolução
-  const recentFlow = monthlyFlow.slice(-8);
+  const recentFlow = (historical?.monthlyFlow ?? monthlyFlow).filter(f=>f.mesAno<=executiveSummary.mesReferencia).slice(-8);
   const maxTotalProgramado = Math.max(...recentFlow.map(f => f.totalProgramado), 1);
 
   return (
@@ -62,7 +63,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ dataset }) => {
             <span className="text-xs text-slate-500">casais</span>
           </div>
           <div className="mt-2 flex items-center gap-1.5 text-xs">
-            {executiveSummary.confirmacoesDiff >= 0 ? (
+            {executiveSummary.confirmacoesMesAnterior === 0 ? <span className="text-slate-500">Sem base percentual</span> : executiveSummary.confirmacoesDiff >= 0 ? (
               <span className="flex items-center font-semibold text-emerald-600">
                 <TrendingUp className="mr-0.5 h-3.5 w-3.5" />
                 +{executiveSummary.confirmacoesDiff} ({executiveSummary.confirmacoesDiffPct}%)
@@ -92,7 +93,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ dataset }) => {
             <span className="text-xs text-slate-500">apresentações</span>
           </div>
           <div className="mt-2 flex items-center gap-1.5 text-xs">
-            {executiveSummary.agendaDiff >= 0 ? (
+            {executiveSummary.agendaMesAnterior === 0 ? <span className="text-slate-500">Sem base percentual</span> : executiveSummary.agendaDiff >= 0 ? (
               <span className="flex items-center font-semibold text-emerald-600">
                 <TrendingUp className="mr-0.5 h-3.5 w-3.5" />
                 +{executiveSummary.agendaDiff} ({executiveSummary.agendaDiffPct}%)
@@ -160,7 +161,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ dataset }) => {
             <span className="text-xs text-slate-500">passadas</span>
           </div>
           <div className="mt-2 text-xs text-slate-500 truncate">
-            Datas anteriores ao dia de corte
+            Datas anteriores a hoje · presença não verificada
           </div>
         </div>
 
@@ -194,7 +195,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ dataset }) => {
                 Evolução Mensal de Apresentações Programadas
               </h2>
               <p className="text-xs text-slate-500">
-                Distribuição entre Abertura da Agenda e Novas Entradas
+                Histórico de até 8 meses encerrando no mês de referência · abertura e novas entradas
               </p>
             </div>
             <div className="flex items-center gap-3 text-xs">

@@ -9,6 +9,7 @@ import { Sidebar } from './components/Sidebar';
 import { TopHeader } from './components/TopHeader';
 import { FilterBar } from './components/FilterBar';
 import { DisconnectedState } from './components/DisconnectedState';
+import { ReportInsight } from './components/ReportInsight';
 
 import { OverviewView } from './components/views/OverviewView';
 import { RealizedReservationsView } from './components/views/RealizedReservationsView';
@@ -73,14 +74,12 @@ export default function App() {
       setLastSyncTime(now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
     } catch (err: any) {
       console.error('Erro na sincronização:', err.message);
-      if (!dataset) {
-        setErrorMessage(err.message);
-      }
+      setErrorMessage(err.message || 'Falha de sincronização');
     } finally {
       setIsLoading(false);
       setIsRefreshing(false);
     }
-  }, [dataset]);
+  }, []);
 
   // Carregamento inicial e timer de atualização a cada 5 minutos
   useEffect(() => {
@@ -120,6 +119,8 @@ export default function App() {
     return filterDataset(dataset, filters);
   }, [dataset, filters]);
 
+  const historicalDataset = useMemo(() => dataset ? filterDataset(dataset, {...filters, mesAno: 'all'}) : null, [dataset, filters]);
+
   // Estado de Carregamento Inicial
   if (isLoading) {
     return (
@@ -156,15 +157,18 @@ export default function App() {
     );
   }
 
-  if (!dataset || !filteredDataset) {
+  if (!dataset || !filteredDataset || !historicalDataset) {
     return null;
   }
 
   const auditIssuesCount = dataset.audit.pendenciasAuditadas;
-  const isSettingsPage = location.pathname.toLowerCase().startsWith('/configuracoes');
+  const path = location.pathname.toLowerCase().replace(/\/$/, '');
+  const isSettingsPage = path === '/configuracoes';
+  const isAuditPage = path === '/auditoria';
+  const isHistoryPage = path === '/comparativo-performance' || path === '/evolucao-mensal-v2';
 
   return (
-    <div className="min-h-screen bg-slate-50 flex">
+    <div className="lagoa-shell min-h-screen flex">
       {/* Sidebar Lateral com Links do React Router */}
       <Sidebar
         isOpenMobile={isOpenMobile}
@@ -177,7 +181,7 @@ export default function App() {
       />
 
       {/* Main Content Area */}
-      <div className="flex flex-1 flex-col min-w-0 overflow-y-auto h-screen">
+      <div className="lagoa-scroll flex flex-1 flex-col min-w-0 overflow-y-auto h-dvh">
         {/* Top Header com Botão de Copiar Link Compartilhável */}
         <TopHeader
           onOpenMobile={() => setIsOpenMobile(true)}
@@ -190,7 +194,7 @@ export default function App() {
         />
 
         {/* Global Filter Bar (Presente nas abas analíticas, oculta em configurações) */}
-        {!isSettingsPage && (
+        {!isSettingsPage && !isAuditPage && (
           <FilterBar
             filters={filters}
             onChangeFilter={handleFilterChange}
@@ -199,20 +203,23 @@ export default function App() {
             availableHotels={dataset.availableFilters.hotels}
             availableConsultores={dataset.availableFilters.consultores}
             availableSdrs={dataset.availableFilters.sdrs}
-            totalFilteredCouples={filteredDataset.audit.casaisValidosContabilizados}
+            referenceMode={isHistoryPage}
+            totalFilteredCouples={(isHistoryPage ? historicalDataset : filteredDataset).audit.casaisValidosContabilizados}
             totalAllCouples={dataset.audit.casaisValidosContabilizados}
           />
         )}
 
         {/* Main View Port com Rotas Reais do React Router */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        <main className="lagoa-content flex-1 p-4 sm:p-6 lg:p-8 w-full mx-auto">
+          {errorMessage && <div role="alert" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">Não foi possível atualizar a fonte. Exibindo a última sincronização bem-sucedida. Tente atualizar novamente.</div>}
+          <ReportInsight dataset={isAuditPage ? dataset : isHistoryPage ? historicalDataset : filteredDataset} historical={historicalDataset} month={isHistoryPage ? "all" : filters.mesAno} />
           <Routes>
             <Route path="/" element={<Navigate to={`/dashboard${location.search}`} replace />} />
-            <Route path="/dashboard" element={<OverviewView dataset={filteredDataset} />} />
+            <Route path="/dashboard" element={<OverviewView dataset={filteredDataset} historical={historicalDataset} />} />
             <Route path="/reservas-realizadas" element={<RealizedReservationsView dataset={filteredDataset} />} />
             <Route path="/carteira-futura" element={<Navigate to={`/dashboard${location.search}`} replace />} />
             <Route path="/evolucao-mensal" element={<MonthlyFlowView dataset={filteredDataset} />} />
-            <Route path="/evolucao-mensal-v2" element={<MonthlyFlowV2View dataset={filteredDataset} />} />
+            <Route path="/evolucao-mensal-v2" element={<MonthlyFlowV2View dataset={historicalDataset} />} />
             <Route path="/comparativo-performance" element={<PerformanceComparisonView dataset={dataset} filters={filters} onMonthChange={month => handleFilterChange('mesAno', month)} />} />
             <Route path="/fluxo-confirmacoes" element={<ConfirmationFlowView dataset={filteredDataset} />} />
             <Route path="/agenda" element={<OperationalAgendaView dataset={filteredDataset} />} />

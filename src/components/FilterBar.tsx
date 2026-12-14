@@ -12,6 +12,7 @@ interface FilterBarProps {
   availableSdrs: string[];
   totalFilteredCouples: number;
   totalAllCouples: number;
+  referenceMode?: boolean;
 }
 
 export const FilterBar: React.FC<FilterBarProps> = ({
@@ -23,7 +24,8 @@ export const FilterBar: React.FC<FilterBarProps> = ({
   availableConsultores,
   availableSdrs,
   totalFilteredCouples,
-  totalAllCouples
+  totalAllCouples,
+  referenceMode = false
 }) => {
   const isFiltered = 
     filters.mesAno !== 'all' || 
@@ -32,12 +34,12 @@ export const FilterBar: React.FC<FilterBarProps> = ({
     filters.sdr !== 'all';
 
   return (
-    <div className="border-b border-slate-200 bg-white px-4 py-3 sm:px-6 lg:px-8">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+    <div className="lagoa-filter">
+      <div className="flex flex-col gap-3">
         {/* Filter Title & Count */}
         <div className="flex items-center gap-2 text-xs font-medium text-slate-700">
           <Filter className="h-4 w-4 text-blue-600" />
-          <span className="font-semibold text-slate-900">Filtros Ativos:</span>
+          <span className="font-semibold text-slate-900">{referenceMode ? "Base histórica filtrada:" : "Registros no recorte:"}</span>
           <span className="tabular-nums font-semibold text-blue-700">
             {totalFilteredCouples.toLocaleString('pt-BR')}
           </span>
@@ -47,10 +49,10 @@ export const FilterBar: React.FC<FilterBarProps> = ({
         </div>
 
         {/* Dropdowns */}
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:flex lg:items-center lg:gap-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-5 items-end">
           {/* Período */}
-          <div className="w-full lg:w-48">
-            <label htmlFor="filter-period" className="sr-only">Período</label>
+          {!referenceMode && <div className="w-full">
+            <label htmlFor="filter-period" className="mb-1 block text-[11px] font-bold text-slate-600">Período</label>
             <select
               id="filter-period"
               value={filters.mesAno}
@@ -64,11 +66,11 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                 </option>
               ))}
             </select>
-          </div>
+          </div>}
 
           {/* Hotel */}
-          <div className="w-full lg:w-44">
-            <label htmlFor="filter-hotel" className="sr-only">Hotel</label>
+          <div className="w-full">
+            <label htmlFor="filter-hotel" className="mb-1 block text-[11px] font-bold text-slate-600">Hotel</label>
             <select
               id="filter-hotel"
               value={filters.hotel}
@@ -85,8 +87,8 @@ export const FilterBar: React.FC<FilterBarProps> = ({
           </div>
 
           {/* SDR */}
-          <div className="w-full lg:w-44">
-            <label htmlFor="filter-sdr" className="sr-only">SDR</label>
+          <div className="w-full">
+            <label htmlFor="filter-sdr" className="mb-1 block text-[11px] font-bold text-slate-600">SDR</label>
             <select
               id="filter-sdr"
               value={filters.sdr}
@@ -103,8 +105,8 @@ export const FilterBar: React.FC<FilterBarProps> = ({
           </div>
 
           {/* Consultor */}
-          <div className="w-full lg:w-44">
-            <label htmlFor="filter-consultor" className="sr-only">Consultor</label>
+          <div className="w-full">
+            <label htmlFor="filter-consultor" className="mb-1 block text-[11px] font-bold text-slate-600">Closer / Consultor</label>
             <select
               id="filter-consultor"
               value={filters.consultor}
@@ -128,7 +130,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
               className="flex items-center justify-center gap-1 rounded-md bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-200 hover:text-slate-900 transition-colors col-span-2 sm:col-span-1"
             >
               <RotateCcw className="h-3 w-3" />
-              <span>Limpar</span>
+              <span>Limpar filtros</span>
             </button>
           )}
         </div>

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Menu, RefreshCw, Database, ShieldAlert, Share2, Check } from 'lucide-react';
+import { Menu, RefreshCw, Database, ShieldAlert, Share2, Check, Printer } from 'lucide-react';
 import { getRouteByPathname } from '../routes';
 
 interface TopHeaderProps {
@@ -38,9 +38,9 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur-xs sm:px-6 lg:px-8">
+    <header className="lagoa-header sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur-xs sm:px-6 lg:px-8">
       {/* Left zone: Mobile trigger + Breadcrumb / Title */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 min-w-0">
         <button
           type="button"
           onClick={onOpenMobile}
@@ -49,29 +49,30 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
         >
           <Menu className="h-5 w-5" />
         </button>
-        <div>
-          <div className="flex items-center gap-2">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
             <span className="text-xs font-semibold text-blue-700 uppercase tracking-wider">
               LAGOA BI
             </span>
             <span className="text-xs text-slate-300 font-bold">/</span>
-            <h1 className="text-sm sm:text-base font-bold text-slate-900 truncate">
+            <h1 className="text-sm sm:text-lg font-extrabold text-slate-900 leading-tight">
               {currentRoute.title}
             </h1>
           </div>
-          <p className="hidden text-xs text-slate-500 sm:block truncate max-w-xl">
+          <p className="hidden text-xs text-slate-500 sm:block leading-snug max-w-xl">
             {currentRoute.subtitle}
           </p>
         </div>
       </div>
 
       {/* Right zone: Discreet real-time status, Copy Link, Refresh CTA */}
-      <div className="flex items-center gap-2.5 sm:gap-3.5 shrink-0">
+      <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
         <div className="hidden lg:flex items-center gap-1.5 text-xs text-slate-500 font-medium">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-          <span>Atualizado em tempo real</span>
+          <span>{isRefreshing ? "Sincronizando" : lastSyncTime ? `Sincronizado às ${lastSyncTime}` : "Sem sincronização"}</span>
         </div>
 
+        <button type="button" onClick={()=>window.print()} title="Imprimir relatório ou salvar em PDF" aria-label="Imprimir relatório" className="hidden sm:flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-blue-50"><Printer className="h-4 w-4"/><span className="hidden xl:inline">PDF</span></button>
         {/* Botão Copiar link desta página */}
         <button
           type="button"
@@ -105,7 +106,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
         >
           <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
           <span className="hidden sm:inline">{isRefreshing ? 'Atualizando...' : 'Atualizar agora'}</span>
-          <span className="sm:hidden">{isRefreshing ? '...' : 'Atualizar'}</span>
+          <span className="sr-only sm:hidden">{isRefreshing ? 'Atualizando' : 'Atualizar'}</span>
         </button>
       </div>
     </header>

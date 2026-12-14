@@ -540,7 +540,7 @@ export const MonthlyFlowV2View: React.FC<MonthlyFlowV2ViewProps> = ({ dataset })
                               y1={yVal}
                               x2={width - padding.right}
                               y2={yVal}
-                              stroke="#f1f5f9"
+                              stroke="#edf2f8"
                               strokeWidth="1"
                             />
                             <text
@@ -559,7 +559,7 @@ export const MonthlyFlowV2View: React.FC<MonthlyFlowV2ViewProps> = ({ dataset })
                       <path
                         d={pathD}
                         fill="none"
-                        stroke="#2563eb"
+                        stroke="#0b93c3"
                         strokeWidth="3"
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -571,9 +571,9 @@ export const MonthlyFlowV2View: React.FC<MonthlyFlowV2ViewProps> = ({ dataset })
                         const isPast = pt.item.isPastMonth;
                         const isFuture = pt.item.isFutureMonth;
 
-                        let fillColor = '#2563eb';
-                        if (isCurrent) fillColor = '#1d4ed8';
-                        else if (isFuture) fillColor = '#6366f1';
+                        let fillColor = '#0b93c3';
+                        if (isCurrent) fillColor = '#087da8';
+                        else if (isFuture) fillColor = '#344a76';
 
                         return (
                           <g

@@ -366,17 +366,14 @@ export function filterDataset(
 
   if (!dataset.records) return dataset;
 
-  const filteredRaw = dataset.records.filter(r => {
-    if (filters.mesAno !== 'all') {
-      if (r.apresYM !== filters.mesAno && r.confYM !== filters.mesAno) return false;
-    }
+  const dimensionRaw = dataset.records.filter(r => {
     if (filters.hotel !== 'all' && r.hotel !== filters.hotel) return false;
     if (filters.consultor !== 'all' && r.consultor !== filters.consultor) return false;
     if (filters.sdr !== 'all' && r.sdr !== filters.sdr) return false;
     return true;
   });
 
-  const reconstructedCouples: InternalRecord[] = filteredRaw.map(r => ({
+  const historicalCouples: InternalRecord[] = dimensionRaw.map(r => ({
     line: r.line,
     confDate: r.confDateIso ? new Date(r.confDateIso + 'T00:00:00Z') : null,
     confDateStr: (r as any).confDateStr || (r.confDateIso ? r.confDateIso.split('-').reverse().join('/') : ''),
@@ -392,6 +389,7 @@ export function filterDataset(
     apresDateIso: r.apresDateIso
   }));
 
+  const reconstructedCouples = filters.mesAno === 'all' ? historicalCouples : historicalCouples.filter(r => r.apresYM === filters.mesAno || r.confYM === filters.mesAno);
   const refDate = new Date(dataset.currentDate + 'T00:00:00Z');
   const monthlyFlow = calculateMonthlyFlow(reconstructedCouples, refDate);
   const futurePortfolio = calculateFuturePortfolio(reconstructedCouples, refDate);
@@ -401,9 +399,10 @@ export function filterDataset(
   const teamData = calculateCommercialTeam(reconstructedCouples);
 
   const targetSummaryYM = filters.mesAno !== 'all' ? filters.mesAno : dataset.executiveSummary.mesReferencia;
+  // Comparações mensais devem usar todo o histórico das dimensões selecionadas.
   const executiveSummary = calculateExecutiveSummary(
-    reconstructedCouples,
-    monthlyFlow,
+    historicalCouples,
+    calculateMonthlyFlow(historicalCouples, refDate),
     futurePortfolio,
     dataset.audit,
     targetSummaryYM,
@@ -443,10 +442,10 @@ export function filterDataset(
 
   const targetRealizedYM = filters.mesAno !== 'all' ? filters.mesAno : dataset.executiveSummary.mesReferencia;
   const realizedReservations = calculateRealizedReservations(
-    reconstructedCouples,
+    historicalCouples.filter(r => r.confYM === targetRealizedYM),
     refDate,
     targetRealizedYM,
-    (dataset as any)._allCouples || reconstructedCouples
+    historicalCouples
   );
 
   return {
@@ -1310,7 +1309,7 @@ export function calculateFinancialMetrics(
   const currentYM = formatYearMonth(refDate);
 
   const monthlyFlow: FinancialMonthlyItem[] = [];
-  let prevTotal: number | null = null;
+
 
   for (const ym of sortedYMs) {
     const data = monthsMap.get(ym)!;
@@ -1318,6 +1317,9 @@ export function calculateFinancialMetrics(
     const vAdicional = Math.round(data.adicional * 100) / 100;
     const vTotal = Math.round((vNormal + vAdicional) * 100) / 100;
     const pctAdicional = vTotal > 0 ? Math.round(((vAdicional / vTotal) * 100) * 10) / 10 : 0;
+    const [fy,fm] = ym.split('-').map(Number);
+    const priorFinancial = monthsMap.get(formatYearMonth(new Date(Date.UTC(fy,fm-2,1))));
+    const prevTotal = priorFinancial ? priorFinancial.normal + priorFinancial.adicional : null;
     const variacaoMensalPct = prevTotal !== null && prevTotal > 0 
       ? Math.round((((vTotal - prevTotal) / prevTotal) * 100) * 10) / 10 
       : null;
@@ -1333,7 +1335,7 @@ export function calculateFinancialMetrics(
       isCurrentMonth: ym === currentYM
     });
 
-    prevTotal = vTotal;
+
   }
 
   // Mês de referência do sumário
@@ -1341,20 +1343,21 @@ export function calculateFinancialMetrics(
   if (targetSummaryYM && targetSummaryYM !== 'all') {
     summaryItem = monthlyFlow.find(m => m.mesAno === targetSummaryYM);
   }
-  if (!summaryItem) {
+  if (!summaryItem && (!targetSummaryYM || targetSummaryYM === 'all')) {
     summaryItem = monthlyFlow.find(m => m.mesAno === currentYM) || monthlyFlow[monthlyFlow.length - 1];
   }
 
-  const mesReferencia = summaryItem?.mesAno || currentYM;
-  const mesReferenciaLabel = summaryItem?.label || formatMonthLabel(currentYM);
+  const mesReferencia = summaryItem?.mesAno || (targetSummaryYM && targetSummaryYM !== 'all' ? targetSummaryYM : currentYM);
+  const mesReferenciaLabel = summaryItem?.label || formatMonthLabel(mesReferencia);
   const valorTotalMes = summaryItem?.valorTotal || 0;
   const valorNormalMes = summaryItem?.valorNormal || 0;
   const valorAdicionalMes = summaryItem?.valorAdicional || 0;
   const participacaoAdicionalMes = summaryItem?.percentualAdicional || 0;
 
   // Comparação com mês anterior (MoM)
-  const summaryIndex = summaryItem ? monthlyFlow.indexOf(summaryItem) : -1;
-  const prevMonthItem = summaryIndex > 0 ? monthlyFlow[summaryIndex - 1] : null;
+  const [refY,refM] = mesReferencia.split('-').map(Number);
+  const prevYM = formatYearMonth(new Date(Date.UTC(refY,refM-2,1)));
+  const prevMonthItem = monthlyFlow.find(m=>m.mesAno===prevYM);
   const valorTotalMesAnterior = prevMonthItem?.valorTotal || 0;
   const variacaoMesAnteriorDiff = Math.round((valorTotalMes - valorTotalMesAnterior) * 100) / 100;
   const variacaoMesAnteriorPct = valorTotalMesAnterior > 0 
@@ -1503,7 +1506,7 @@ export function calculateRealizedReservations(
 
   const sortedYMs = Array.from(monthsMap.keys()).sort();
   const monthlyFlow: RealizedReservationMonthlyItem[] = [];
-  let prevCount: number | null = null;
+
 
   for (const ym of sortedYMs) {
     const count = monthsMap.get(ym)!;
@@ -1521,6 +1524,7 @@ export function calculateRealizedReservations(
     }
 
     const mediaDiaria = Math.round((count / diasDivisor) * 10) / 10;
+    const prevCount = monthsMap.get(formatYearMonth(new Date(Date.UTC(yNum,mNum-2,1)))) ?? null;
     const variacaoPct = prevCount !== null && prevCount > 0
       ? Math.round((((count - prevCount) / prevCount) * 100) * 10) / 10
       : null;
@@ -1535,7 +1539,7 @@ export function calculateRealizedReservations(
       isCurrentMonth: ym === currentYM
     });
 
-    prevCount = count;
+
   }
 
   // Identificação do mês de referência do sumário
@@ -1543,17 +1547,18 @@ export function calculateRealizedReservations(
   if (targetSummaryYM && targetSummaryYM !== 'all') {
     summaryItem = monthlyFlow.find(m => m.mesAno === targetSummaryYM);
   }
-  if (!summaryItem) {
+  if (!summaryItem && (!targetSummaryYM || targetSummaryYM === 'all')) {
     summaryItem = monthlyFlow.find(m => m.mesAno === currentYM) || monthlyFlow[monthlyFlow.length - 1];
   }
 
-  const mesReferencia = summaryItem?.mesAno || currentYM;
-  const mesReferenciaLabel = summaryItem?.label || formatMonthLabel(currentYM);
+  const mesReferencia = summaryItem?.mesAno || (targetSummaryYM && targetSummaryYM !== 'all' ? targetSummaryYM : currentYM);
+  const mesReferenciaLabel = summaryItem?.label || formatMonthLabel(mesReferencia);
   const totalMes = summaryItem?.quantidade || 0;
 
-  // Comparação com mês anterior
-  const summaryIndex = summaryItem ? monthlyFlow.indexOf(summaryItem) : -1;
-  const prevMonthItem = summaryIndex > 0 ? monthlyFlow[summaryIndex - 1] : null;
+  // Comparação com mês imediatamente anterior (sem saltar meses).
+  const [refY,refM] = mesReferencia.split('-').map(Number);
+  const prevYM = formatYearMonth(new Date(Date.UTC(refY,refM-2,1)));
+  const prevMonthItem = monthlyFlow.find(m=>m.mesAno===prevYM);
   const mesAnterior = prevMonthItem?.quantidade || 0;
   const variacaoMoMPct = mesAnterior > 0
     ? Math.round((((totalMes - mesAnterior) / mesAnterior) * 100) * 10) / 10
