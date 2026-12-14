@@ -8,6 +8,7 @@ export type NavViewId =
   | 'financial'
   | 'monthly-flow'
   | 'monthly-flow-v2'
+  | 'performance-comparison'
   | 'confirmation-flow'
   | 'agenda'
   | 'team'
@@ -57,6 +58,13 @@ export const ROUTES: RouteConfig[] = [
     label: 'Evolução Mensal - Visão II',
     title: 'Evolução Mensal - Visão II',
     subtitle: 'Dashboard Executivo de Acompanhamento Mensal, Movimentações e Tendências'
+  },
+  {
+    id: 'performance-comparison',
+    path: '/comparativo-performance',
+    label: 'Comparativo de Performance',
+    title: 'Comparativo de Performance',
+    subtitle: 'Resultado mensal e histórico dos 12 meses anteriores'
   },
   {
     id: 'confirmation-flow',
