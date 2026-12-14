@@ -215,7 +215,7 @@ export default function App() {
           <ReportInsight dataset={isAuditPage ? dataset : isHistoryPage ? historicalDataset : filteredDataset} historical={historicalDataset} month={isHistoryPage ? "all" : filters.mesAno} />
           <Routes>
             <Route path="/" element={<Navigate to={`/dashboard${location.search}`} replace />} />
-            <Route path="/dashboard" element={<OverviewView dataset={filteredDataset} />} />
+            <Route path="/dashboard" element={<OverviewView dataset={filteredDataset} historical={historicalDataset} />} />
             <Route path="/reservas-realizadas" element={<RealizedReservationsView dataset={filteredDataset} />} />
             <Route path="/carteira-futura" element={<Navigate to={`/dashboard${location.search}`} replace />} />
             <Route path="/evolucao-mensal" element={<MonthlyFlowView dataset={filteredDataset} />} />
