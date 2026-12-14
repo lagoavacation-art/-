@@ -33,6 +33,7 @@ const NAV_ICONS: Record<NavViewId, React.ComponentType<{ className?: string }>> 
   financial: CircleDollarSign,
   'monthly-flow': CalendarDays,
   'monthly-flow-v2': LineChart,
+  'performance-comparison': LineChart,
   'confirmation-flow': GitFork,
   agenda: Calendar,
   team: Users,
