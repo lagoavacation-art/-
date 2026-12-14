@@ -14,6 +14,7 @@ import { OverviewView } from './components/views/OverviewView';
 import { RealizedReservationsView } from './components/views/RealizedReservationsView';
 import { MonthlyFlowView } from './components/views/MonthlyFlowView';
 import { MonthlyFlowV2View } from './components/views/MonthlyFlowV2View';
+import { PerformanceComparisonView } from './components/views/PerformanceComparisonView';
 import { ConfirmationFlowView } from './components/views/ConfirmationFlowView';
 import { OperationalAgendaView } from './components/views/OperationalAgendaView';
 import { CommercialTeamView } from './components/views/CommercialTeamView';
@@ -212,6 +213,7 @@ export default function App() {
             <Route path="/carteira-futura" element={<Navigate to={`/dashboard${location.search}`} replace />} />
             <Route path="/evolucao-mensal" element={<MonthlyFlowView dataset={filteredDataset} />} />
             <Route path="/evolucao-mensal-v2" element={<MonthlyFlowV2View dataset={filteredDataset} />} />
+            <Route path="/comparativo-performance" element={<PerformanceComparisonView dataset={dataset} filters={filters} onMonthChange={month => handleFilterChange('mesAno', month)} />} />
             <Route path="/fluxo-confirmacoes" element={<ConfirmationFlowView dataset={filteredDataset} />} />
             <Route path="/agenda" element={<OperationalAgendaView dataset={filteredDataset} />} />
             <Route path="/equipe" element={<CommercialTeamView dataset={filteredDataset} />} />
