@@ -16,7 +16,73 @@ import {
   BarChart3,
   Percent
 } from 'lucide-react';
-import { BIDataset, FinancialMonthlyItem } from '../../types/bi';
+import { BIDataset } from '../../types/bi';
+
+type ChartPoint = { id: string; label: string; short: string; sub: string; normal: number; additional: number; total: number };
+const chartMoney = (value:number) => value.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const compactMoney = (value:number) => value.toLocaleString('pt-BR',{style:'currency',currency:'BRL',notation:'compact',maximumFractionDigits:1});
+const PLOT_HEIGHT=224;
+const NORMAL_COLOR='#344a76';
+const ADDITIONAL_COLOR='#ef842f';
+
+// Explicit pixel geometry: percentage heights inside auto-sized flex columns collapse.
+export function financialChartGeometry(points:ChartPoint[],height=PLOT_HEIGHT){
+ const positive=(p:ChartPoint)=>Math.max(0,p.normal)+Math.max(0,p.additional);
+ const negative=(p:ChartPoint)=>Math.min(0,p.normal)+Math.min(0,p.additional);
+ const high=points.reduce((v,p)=>Math.max(v,positive(p)),0);
+ const low=points.reduce((v,p)=>Math.min(v,negative(p)),0);
+ const maximum=high===0&&low===0?1:high;
+ const span=maximum-low;
+ const y=(v:number)=>(maximum-v)/span*height;
+ const baseline=y(0);
+ const bars=points.map(p=>{
+  let pos=0,neg=0;
+  const segments=[p.normal,p.additional].map((v,i)=>{
+   const start=v>=0?pos:neg;
+   const end=start+v;
+   if(v>=0)pos=end;else neg=end;
+   return {top:Math.min(y(start),y(end)),height:Math.abs(y(start)-y(end)),color:i===0?NORMAL_COLOR:ADDITIONAL_COLOR};
+  });
+  return {id:p.id,segments};
+ });
+ const ticks=Array.from({length:5},(_,i)=>{const v=maximum-span*i/4;return {value:v,top:y(v)};});
+ return {baseline,bars,ticks,high,low};
+}
+
+const FinancialBarChart:React.FC<{points:ChartPoint[];reference?:string;daily?:boolean}>=({points,reference,daily=false})=>{
+ const [activeId,setActiveId]=useState<string|null>(null);
+ const [hoverId,setHoverId]=useState<string|null>(null);
+ if(!points.length)return <div role="status" className="mt-5 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-600">Nenhum registro financeiro encontrado para o período e os filtros selecionados.</div>;
+ const active=points.find(p=>p.id===(hoverId??activeId))??points.find(p=>p.id===reference)??points[points.length-1];
+ const geometry=financialChartGeometry(points);
+ const colWidth=daily?46:76;
+ return <div className="mt-5">
+  <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600"><span>Valores em reais · selecione uma barra para consultar os detalhes.</span><div className="flex gap-4"><span className="flex items-center gap-1.5"><i className="h-3 w-3 rounded-sm" style={{background:NORMAL_COLOR}}/>Reserva Normal</span><span className="flex items-center gap-1.5"><i className="h-3 w-3 rounded-sm" style={{background:ADDITIONAL_COLOR}}/>Adicional</span></div></div>
+  <div className="mt-4 flex items-start gap-2">
+   <div className="relative shrink-0 text-[10px] font-medium text-slate-500" style={{height:PLOT_HEIGHT,width:78,marginTop:12}} aria-hidden="true">
+    {geometry.ticks.map((t,i)=><span key={i} className="absolute right-1 whitespace-nowrap" style={{top:t.top,transform:'translateY(-50%)'}}>{geometry.high===0&&geometry.low===0?(i===4?'R$ 0':''):compactMoney(t.value)}</span>)}
+   </div>
+   <div className="min-w-0 flex-1 overflow-x-auto pb-3" tabIndex={0} aria-label="Área de rolagem horizontal do gráfico">
+    <div className="relative" style={{minWidth:Math.max(points.length*colWidth,220),paddingTop:12}}>
+     <div className="relative flex items-start" style={{height:PLOT_HEIGHT}}>
+      {geometry.ticks.map((t,i)=><div key={i} className="absolute inset-x-0 border-t border-slate-100 pointer-events-none" style={{top:t.top}}/>)}
+      <div className="absolute inset-x-0 border-t border-slate-400 pointer-events-none" style={{top:geometry.baseline}}/>
+      {points.map((p,i)=><button key={p.id} type="button" aria-label={p.label+': '+chartMoney(p.total)+'. Normal: '+chartMoney(p.normal)+'. Adicional: '+chartMoney(p.additional)} aria-pressed={active.id===p.id} title={p.label+' · '+chartMoney(p.total)} onClick={()=>setActiveId(p.id)} onFocus={()=>setActiveId(p.id)} onMouseEnter={()=>setHoverId(p.id)} onMouseLeave={()=>setHoverId(null)} className={'relative flex-1 rounded-md outline-offset-2 '+(active.id===p.id?'bg-blue-50/70':'hover:bg-slate-50')} style={{height:PLOT_HEIGHT,minWidth:colWidth}}>
+       {geometry.bars[i].segments.map((s,j)=>s.height>0?<span key={j} className="absolute left-[18%] w-[64%] rounded-sm" style={{top:s.top,height:s.height,background:s.color}}/>:null)}
+       {p.normal===0&&p.additional===0&&<span className="absolute left-[18%] w-[64%] border-t border-slate-400" style={{top:geometry.baseline}}/>}
+      </button>)}
+     </div>
+     <div className="flex items-start">{points.map(p=><div key={p.id} className={'flex-1 min-w-0 text-center pt-2 text-[10px] '+(active.id===p.id?'font-extrabold text-blue-800':'font-medium text-slate-600')} style={{minWidth:colWidth}}><span className="block">{p.short}</span><span className="block text-[9px] text-slate-500">{p.sub}</span>{!daily&&<span className="block text-[9px] mt-1 truncate" title={chartMoney(p.total)}>{compactMoney(p.total)}</span>}</div>)}</div>
+    </div>
+   </div>
+  </div>
+  <div className="mt-3 grid gap-3 rounded-xl border border-blue-100 bg-blue-50/50 p-4 sm:grid-cols-3" aria-live="polite">
+   <div><p className="text-xs font-semibold text-slate-600">{active.label} · Total</p><p className="text-lg font-extrabold text-slate-900 break-words">{chartMoney(active.total)}</p></div>
+   <div><p className="text-xs font-semibold text-slate-600">Reserva Normal</p><p className="font-bold text-indigo-700 break-words">{chartMoney(active.normal)}</p></div>
+   <div><p className="text-xs font-semibold text-slate-600">Adicional</p><p className="font-bold text-amber-700 break-words">{chartMoney(active.additional)}</p></div>
+  </div>
+ </div>;
+};
 
 interface FinancialViewProps {
   dataset: BIDataset;
@@ -27,7 +93,6 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ dataset }) => {
 
   const [selectedDimension, setSelectedDimension] = useState<'hotel' | 'consultor' | 'sdr'>('hotel');
   const [tableSortOrder, setTableSortOrder] = useState<'desc' | 'asc'>('desc');
-  const [hoveredMonth, setHoveredMonth] = useState<FinancialMonthlyItem | null>(null);
 
   const formatBRL = (val: number): string => {
     return (val || 0).toLocaleString('pt-BR', {
@@ -100,11 +165,8 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ dataset }) => {
     document.body.removeChild(link);
   };
 
-  // Máximo para o gráfico de barras empilhadas
-  const maxMonthlyTotal = Math.max(...monthlyFlow.map(m => m.valorTotal), 1);
-
-  // Máximo para gráfico diário
-  const maxDailyTotal = Math.max(...dailyFlow.map(d => d.valorTotal), 1);
+  const monthlyPoints:ChartPoint[] = [...monthlyFlow].sort((a,b)=>a.mesAno.localeCompare(b.mesAno)).map(m=>({id:m.mesAno,label:m.label,short:m.label.split('/')[0].slice(0,3),sub:m.mesAno.slice(0,4),normal:m.valorNormal,additional:m.valorAdicional,total:m.valorTotal}));
+  const dailyPoints:ChartPoint[] = [...dailyFlow].sort((a,b)=>a.dataIso.localeCompare(b.dataIso)).map(d=>({id:d.dataIso,label:d.dataStr+' · '+d.diaSemana,short:d.dataIso.slice(8,10),sub:d.diaSemana,normal:d.valorNormal,additional:d.valorAdicional,total:d.valorTotal}));
 
   return (
     <div className="space-y-6">
@@ -163,7 +225,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ dataset }) => {
               {formatBRL(summary.valorTotalMes)}
             </div>
             <div className="mt-2 flex items-center gap-1.5 text-xs">
-              {summary.variacaoMesAnteriorPct >= 0 ? (
+              {summary.valorTotalMesAnterior <= 0 ? <span className="text-slate-500">Sem base percentual</span> : summary.variacaoMesAnteriorPct >= 0 ? (
                 <div className="flex items-center gap-0.5 text-emerald-700 font-bold tabular-nums">
                   <TrendingUp className="h-3.5 w-3.5" />
                   <span>+{summary.variacaoMesAnteriorPct.toFixed(1)}%</span>
@@ -273,7 +335,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ dataset }) => {
               </h3>
             </div>
             <p className="mt-1 text-xs text-slate-500">
-              Composição empilhada por data de confirmação (Coluna A). Passe o mouse nas barras para detalhamento.
+              Composição empilhada por data de confirmação (Coluna A). Histórico mensal preservado pelos filtros de hotel e equipe.
             </p>
           </div>
           <div className="flex items-center gap-4 text-xs font-medium">
@@ -288,158 +350,17 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ dataset }) => {
           </div>
         </div>
 
-        {/* Visual Stacked Bar Chart */}
-        <div className="mt-6">
-          <div className="flex items-end gap-2 overflow-x-auto pb-4 pt-6 min-h-[220px]">
-            {monthlyFlow.map((m) => {
-              const heightPct = Math.max((m.valorTotal / maxMonthlyTotal) * 100, 2);
-              const normalShare = m.valorTotal > 0 ? (m.valorNormal / m.valorTotal) * 100 : 100;
-              const adicionalShare = m.valorTotal > 0 ? (m.valorAdicional / m.valorTotal) * 100 : 0;
-              const isSelected = m.mesAno === summary.mesReferencia;
-
-              return (
-                <div
-                  key={m.mesAno}
-                  className="group relative flex flex-col items-center flex-1 min-w-[54px] max-w-[80px]"
-                  onMouseEnter={() => setHoveredMonth(m)}
-                  onMouseLeave={() => setHoveredMonth(null)}
-                >
-                  {/* Tooltip Hover */}
-                  <div className="absolute -top-16 z-20 hidden group-hover:flex flex-col items-center pointer-events-none whitespace-nowrap rounded-md bg-slate-900 px-2.5 py-1.5 text-[11px] text-white shadow-lg">
-                    <span className="font-bold text-slate-200">{m.label}</span>
-                    <span className="font-mono text-emerald-300 font-extrabold">{formatBRL(m.valorTotal)}</span>
-                    <span className="text-[10px] text-slate-300">
-                      Normal: {formatBRL(m.valorNormal)} | Adic: {formatBRL(m.valorAdicional)} ({m.percentualAdicional.toFixed(1)}%)
-                    </span>
-                  </div>
-
-                  {/* Stacked Bar */}
-                  <div
-                    className={`w-full flex flex-col justify-end rounded-t-sm overflow-hidden transition-all duration-200 ${
-                      isSelected ? 'ring-2 ring-blue-500 ring-offset-2' : 'hover:opacity-90'
-                    }`}
-                    style={{ height: `${heightPct}%`, minHeight: '8px' }}
-                  >
-                    {/* Top: Adicional */}
-                    {adicionalShare > 0 && (
-                      <div
-                        className="bg-amber-400 w-full transition-all"
-                        style={{ height: `${adicionalShare}%` }}
-                        title={`Adicional: ${formatBRL(m.valorAdicional)}`}
-                      />
-                    )}
-                    {/* Bottom: Reserva Normal */}
-                    <div
-                      className="bg-indigo-600 w-full transition-all"
-                      style={{ height: `${normalShare}%` }}
-                      title={`Normal: ${formatBRL(m.valorNormal)}`}
-                    />
-                  </div>
-
-                  {/* Label Mês */}
-                  <div className="mt-2 text-center">
-                    <span
-                      className={`block text-[10px] font-semibold tabular-nums leading-none ${
-                        isSelected ? 'text-blue-700 font-extrabold' : 'text-slate-600'
-                      }`}
-                    >
-                      {m.label.split('/')[0].slice(0, 3)}
-                    </span>
-                    <span className="block text-[9px] text-slate-400 leading-tight">
-                      /{m.mesAno.split('-')[0].slice(2)}
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Selected / Hovered Month Info Card */}
-        {hoveredMonth && (
-          <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-slate-900">{hoveredMonth.label}:</span>
-              <span className="font-extrabold font-mono text-slate-900">{formatBRL(hoveredMonth.valorTotal)}</span>
-            </div>
-            <div className="flex items-center gap-4 text-slate-600">
-              <span>
-                Normal: <strong className="font-mono text-indigo-700">{formatBRL(hoveredMonth.valorNormal)}</strong>
-              </span>
-              <span>
-                Adicional: <strong className="font-mono text-amber-700">{formatBRL(hoveredMonth.valorAdicional)}</strong> ({hoveredMonth.percentualAdicional.toFixed(1)}%)
-              </span>
-              {hoveredMonth.variacaoMensalPct !== null && (
-                <span>
-                  MoM:{' '}
-                  <strong className={hoveredMonth.variacaoMensalPct >= 0 ? 'text-emerald-700' : 'text-rose-700'}>
-                    {hoveredMonth.variacaoMensalPct >= 0 ? '+' : ''}{hoveredMonth.variacaoMensalPct.toFixed(1)}%
-                  </strong>
-                </span>
-              )}
-            </div>
-          </div>
-        )}
+        <FinancialBarChart points={monthlyPoints} reference={summary.mesReferencia}/>
       </div>
 
       {/* Gráfico 2: Evolução Diária no Mês Selecionado */}
-      {dailyFlow.length > 0 && (
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-100">
-            <div>
-              <div className="flex items-center gap-2">
-                <CalendarDays className="h-5 w-5 text-indigo-600" />
-                <h3 className="text-sm font-bold text-slate-900">
-                  Evolução Diária de Confirmações em {summary.mesReferenciaLabel}
-                </h3>
-              </div>
-              <p className="mt-1 text-xs text-slate-500">
-                Faturamento registrado dia a dia com identificação do dia da semana.
-              </p>
-            </div>
-            <div className="text-xs font-semibold text-slate-700">
-              Total Dias com Confirmação: <span className="font-mono text-indigo-700 font-bold">{dailyFlow.length}</span>
-            </div>
-          </div>
-
-          <div className="mt-6 flex items-end gap-1.5 overflow-x-auto pb-4 pt-6 min-h-[160px]">
-            {dailyFlow.map((d) => {
-              const heightPct = Math.max((d.valorTotal / maxDailyTotal) * 100, 4);
-              const dayNum = d.dataIso.split('-')[2];
-
-              return (
-                <div
-                  key={d.dataIso}
-                  className="group relative flex flex-col items-center flex-1 min-w-[28px] max-w-[42px]"
-                >
-                  {/* Tooltip */}
-                  <div className="absolute -top-14 z-20 hidden group-hover:flex flex-col items-center pointer-events-none whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-[10px] text-white shadow-lg">
-                    <span className="font-bold text-slate-200">{d.dataStr} ({d.diaSemana})</span>
-                    <span className="font-mono text-emerald-300 font-bold">{formatBRL(d.valorTotal)}</span>
-                    <span className="text-[9px] text-slate-300">
-                      Normal: {formatBRL(d.valorNormal)} | Adic: {formatBRL(d.valorAdicional)}
-                    </span>
-                  </div>
-
-                  <div
-                    className="w-full rounded-t-xs bg-indigo-500 group-hover:bg-indigo-600 transition-all cursor-pointer"
-                    style={{ height: `${heightPct}%`, minHeight: '6px' }}
-                  />
-
-                  <div className="mt-2 text-center">
-                    <span className="block text-[10px] font-semibold text-slate-700 tabular-nums">
-                      {dayNum}
-                    </span>
-                    <span className="block text-[8px] text-slate-400 font-medium">
-                      {d.diaSemana}
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-100">
+          <div><div className="flex items-center gap-2"><CalendarDays className="h-5 w-5 text-indigo-600"/><h3 className="text-sm font-bold text-slate-900">Evolução diária do faturamento — {summary.mesReferenciaLabel}</h3></div><p className="mt-1 text-xs text-slate-500">Valores registrados por data de confirmação, com composição de reservas normais e adicionais.</p></div>
+          <div className="text-xs font-semibold text-slate-700">Dias com registros: <span className="font-bold text-indigo-700">{dailyPoints.length}</span></div>
         </div>
-      )}
+        <FinancialBarChart key={summary.mesReferencia} points={dailyPoints} daily/>
+      </div>
 
       {/* Seção 3: Detalhamento por Dimensão (Hotel, Consultor, SDR) */}
       <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
